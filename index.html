@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Calendar App</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Poppins,sans-serif;
+}
+
+/* 🌿 NEW THEME: lavender + soft sky */
+body{
+  min-height:100vh;
+  color:#1f2937;
+  background:linear-gradient(135deg,#e9d5ff,#c7d2fe,#f8fafc,#e0f2fe);
+  background-size:300% 300%;
+  animation:bg 12s ease infinite;
+}
+
+@keyframes bg{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+/* ---------- INTRO ---------- */
+#intro{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+  text-align:center;
+}
+
+.introCard{
+  width:90%;
+  max-width:420px;
+
+  background:rgba(255,255,255,0.7);
+  backdrop-filter:blur(20px);
+
+  border-radius:22px;
+  padding:45px;
+
+  box-shadow:0 20px 60px rgba(0,0,0,0.08);
+  border:1px solid rgba(255,255,255,0.6);
+
+  transform:translateY(0);
+  animation:float 4s ease-in-out infinite;
+}
+
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+}
+
+.introCard h1{
+  font-size:26px;
+  color:#6366f1;
+}
+
+.introCard p{
+  margin-top:10px;
+  font-size:14px;
+  opacity:0.7;
+}
+
+.introCard button{
+  margin-top:20px;
+  width:100%;
+  padding:12px;
+
+  border:none;
+  border-radius:14px;
+  cursor:pointer;
+
+  background:#6366f1;
+  color:white;
+  font-weight:500;
+}
+
+/* ---------- APP ---------- */
+#app{
+  display:none;
+  padding:20px;
+  justify-content:center;
+}
+
+.container{
+  width:950px;
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:20px;
+}
+
+.card{
+  background:rgba(255,255,255,0.7);
+  backdrop-filter:blur(18px);
+  border-radius:18px;
+  padding:20px;
+
+  border:1px solid rgba(255,255,255,0.6);
+  box-shadow:0 10px 30px rgba(0,0,0,0.06);
+}
+
+h2{
+  color:#6366f1;
+  margin-bottom:10px;
+}
+
+/* calendar */
+.calendar{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:8px;
+}
+
+.day{
+  padding:12px;
+  text-align:center;
+  border-radius:10px;
+  background:rgba(255,255,255,0.8);
+  cursor:pointer;
+  transition:0.2s;
+}
+
+.day:hover{
+  background:#e0e7ff;
+  transform:scale(1.05);
+}
+
+.header{
+  font-weight:600;
+  color:#6366f1;
+}
+
+/* inputs */
+input{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+
+  border:none;
+  border-radius:12px;
+  outline:none;
+
+  background:rgba(255,255,255,0.9);
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+
+  background:#6366f1;
+  color:white;
+}
+
+/* events */
+.event{
+  margin-top:10px;
+  padding:10px;
+  border-radius:10px;
+
+  background:rgba(255,255,255,0.9);
+  border:1px solid rgba(0,0,0,0.05);
+}
+
+/* responsive */
+@media(max-width:768px){
+  .container{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🌿 INTRO PAGE -->
+<div id="intro">
+  <div class="introCard">
+    <h1>📅 Calendar</h1>
+    <p>Plan your days with clarity and calm focus.</p>
+    <button onclick="enterApp()">Get Started</button>
+  </div>
+</div>
+
+<!-- 📅 APP -->
+<div id="app">
+  <div class="container">
+
+    <div class="card">
+      <h2>Calendar</h2>
+      <div class="calendar" id="calendar"></div>
+    </div>
+
+    <div class="card">
+      <h2>Add Event</h2>
+
+      <input id="date"/>
+      <input id="text" placeholder="Event..."/>
+      <button onclick="add()">Save</button>
+
+      <h2 style="margin-top:15px;">Events</h2>
+      <div id="list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let events = JSON.parse(localStorage.getItem("events")) || [];
+let selected = "";
+
+function enterApp(){
+  document.getElementById("intro").style.display="none";
+  document.getElementById("app").style.display="flex";
+  build();
+  render();
+}
+
+function build(){
+  const cal = document.getElementById("calendar");
+  cal.innerHTML="";
+
+  const days=["S","M","T","W","T","F","S"];
+  days.forEach(d=>{
+    let div=document.createElement("div");
+    div.className="day header";
+    div.innerText=d;
+    cal.appendChild(div);
+  });
+
+  for(let i=1;i<=30;i++){
+    let div=document.createElement("div");
+    div.className="day";
+    div.innerText=i;
+
+    div.onclick=()=>{
+      selected=i;
+      document.getElementById("date").value="Day "+i;
+    };
+
+    cal.appendChild(div);
+  }
+}
+
+function add(){
+  let text=document.getElementById("text");
+
+  if(!selected || !text.value) return;
+
+  events.push({day:selected, text:text.value});
+
+  text.value="";
+  save();
+  render();
+}
+
+function save(){
+  localStorage.setItem("events",JSON.stringify(events));
+}
+
+function render(){
+  const list=document.getElementById("list");
+  list.innerHTML="";
+
+  events.forEach(e=>{
+    let div=document.createElement("div");
+    div.className="event";
+    div.innerText="Day "+e.day+" → "+e.text;
+    list.appendChild(div);
+  });
+}
+</script>
+
+</body>
+</html>
